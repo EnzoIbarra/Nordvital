@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment
+.env*.local
+.env.local
+.env
+.env.local*
+
+# OS
+.DS_Store
+
+# Claude
+.claude/
+
+# Docs/Plans
+docs/
+/lib/generated/prisma
+tests/

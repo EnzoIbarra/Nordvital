@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id           String     @id @default(uuid())
+  nombre       String
+  email        String     @unique
+  passwordHash String
+  rol          RolUsuario
+  createdAt    DateTime   @default(now())
+  lastAccessAt DateTime?
+  cargas       Carga[]
+}
+
+model Carga {
+  id              String      @id @default(uuid())
+  nombreArchivo   String
+  tipoFuente      FuenteCita
+  totalCitas      Int
+  citasNuevas     Int
+  citasDuplicadas Int
+  estado          EstadoCarga
+  errorDetalle    String?
+  createdAt       DateTime    @default(now())
+  usuarioId       String
+  usuario         Usuario     @relation(fields: [usuarioId], references: [id])
+  citas           Cita[]
+
+  @@index([usuarioId])
+}
+
+model Cita {
+  id                String              @id @default(uuid())
+  cargaId           String
+  fuente            FuenteCita
+  pacienteNombre    String
+  pacienteDocumento String?
+  pacienteTelefono  String?
+  pacienteEmail     String?
+  fechaCita         DateTime
+  consultorio       String?
+  sede              String
+  profesional       String?
+  especialidad      String?
+  estado            EstadoCita          @default(PENDIENTE)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  codigoExterno     String
+  codigoMedico      String?
+  codigoSede        String?
+  tipoDocumento     String?
+  cancelaciones     Cancelacion[]
+  carga             Carga               @relation(fields: [cargaId], references: [id])
+  mensajes          Mensaje[]
+  respuestas        RespuestaPaciente[]
+
+  @@unique([codigoExterno, fuente])
+  @@index([pacienteTelefono])
+  @@index([fechaCita])
+  @@index([estado])
+  @@index([fuente])
+  @@index([sede])
+}
+
+model Mensaje {
+  id        String        @id @default(uuid())
+  citaId    String
+  telefono  String?
+  tipo      TipoMensaje
+  estado    EstadoMensaje @default(PENDIENTE)
+  twilioSid String?
+  whatsappId String?
+  codigo    String?       @unique @default(uuid())
+  enviarEn  DateTime
+  enviadoAt DateTime?
+  createdAt DateTime     @default(now())
+  cita      Cita         @relation(fields: [citaId], references: [id])
+
+  @@unique([citaId, tipo])
+  @@index([twilioSid])
+  @@index([telefono])
+  @@index([whatsappId])
+}
+
+model RespuestaPaciente {
+  id           String             @id @default(uuid())
+  citaId       String
+  mensajeId    String?
+  telefonoFrom String
+  contenidoRaw String
+  intencion    IntencionRespuesta
+  createdAt    DateTime           @default(now())
+  cita         Cita               @relation(fields: [citaId], references: [id])
+}
+
+model Cancelacion {
+  id               String     @id @default(uuid())
+  citaId           String
+  mensajeId        String?
+  twilioSid        String?
+  pacienteNombre   String
+  pacienteTelefono String
+  fechaCita        DateTime
+  sede             String
+  profesional      String?
+  fuente           FuenteCita
+  fechaCancelacion DateTime   @default(now())
+  gestionada       Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  cita             Cita       @relation(fields: [citaId], references: [id])
+
+  @@index([gestionada])
+  @@index([fechaCancelacion])
+  @@index([twilioSid])
+}
+
+model WhatsappContact {
+  id        String   @id @default(uuid())
+  telefono  String
+  jid       String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([telefono])
+}
+
+enum RolUsuario {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  NO_RESPONDE
+}
+
+enum EstadoMensaje {
+  PENDIENTE
+  ENVIADO
+  FALLIDO
+}
+
+enum FuenteCita {
+  PANA
+  SAP
+  PLAY
+}
+
+enum TipoMensaje {
+  ASIGNACION
+  DIA_ANTES
+  TRES_HORAS
+}
+
+enum EstadoCarga {
+  PROCESANDO
+  COMPLETADO
+  ERROR
+}
+
+enum IntencionRespuesta {
+  CONFIRMAR
+  CANCELAR
+  DESCONOCIDO
+}
